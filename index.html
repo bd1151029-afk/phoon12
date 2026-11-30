@@ -175,6 +175,14 @@
             background-size: 10px 10px;
         }
 
+        /* Football Pitch Canvas Touch Lock */
+        #footballCanvas {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            cursor: crosshair;
+        }
+
         /* Toast Transition */
         #toast {
             transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
@@ -522,6 +530,76 @@
             </div>
         </section>
 
+        <!-- 4. INTERACTIVE MINI-GAME BENTO CARD: 夜間點球大戰 (PENALTY SHOOTOUT) -->
+        <section class="bento-card rounded-3xl p-6 sm:p-7">
+            <div class="relative z-10">
+                <!-- Header -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h2 class="text-lg font-extrabold text-white flex items-center gap-2.5 tracking-tight">
+                        <span class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/35 flex items-center justify-center text-emerald-400 shadow-inner">
+                            <i class="fa-solid fa-futbol text-sm"></i>
+                        </span>
+                        夜間點球大戰
+                        <span class="hidden sm:inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300">
+                            PENALTY &amp; FREE-KICK
+                        </span>
+                    </h2>
+                    <span class="font-mono text-[11px] font-bold uppercase tracking-widest text-slate-400">04 // MINI-GAME</span>
+                </div>
+
+                <!-- Live Game HUD Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5 p-2.5 rounded-2xl bg-black/55 border border-white/10">
+                    <div class="flex items-center gap-2 sm:gap-3">
+                        <div class="px-3 py-1 rounded-xl bg-emerald-500/15 border border-emerald-400/25 text-center">
+                            <span class="block font-mono text-[9px] uppercase tracking-wider text-emerald-300/80">進球 SCORE</span>
+                            <span id="fbScore" class="font-mono text-sm sm:text-base font-extrabold text-emerald-300">0</span>
+                        </div>
+                        <div class="px-3 py-1 rounded-xl bg-sky-500/15 border border-sky-400/25 text-center">
+                            <span class="block font-mono text-[9px] uppercase tracking-wider text-sky-300/80">連勝 STREAK</span>
+                            <span id="fbStreak" class="font-mono text-sm sm:text-base font-extrabold text-sky-300">0x</span>
+                        </div>
+                        <div class="px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-400/25 text-center">
+                            <span class="block font-mono text-[9px] uppercase tracking-wider text-amber-300/80">最高紀錄 BEST</span>
+                            <span id="fbBest" class="font-mono text-sm sm:text-base font-extrabold text-amber-300">0</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button
+                            type="button"
+                            id="fbSoundBtn"
+                            onclick="toggleFootballSound()"
+                            class="px-3 py-2 rounded-xl bg-white/[0.07] hover:bg-white/[0.15] border border-white/15 text-xs font-mono font-bold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer"
+                            title="切換音效"
+                        >
+                            <i id="fbSoundIcon" class="fa-solid fa-volume-high text-amber-400"></i>
+                            <span class="hidden sm:inline" id="fbSoundLabel">SFX</span>
+                        </button>
+                        <button
+                            type="button"
+                            onclick="resetFootballGame()"
+                            class="px-3 py-2 rounded-xl bg-orange-500/20 hover:bg-orange-500/35 border border-orange-400/35 text-xs font-mono font-bold text-orange-200 flex items-center gap-1.5 transition-colors cursor-pointer"
+                            title="重新計分"
+                        >
+                            <i class="fa-solid fa-rotate-right"></i>
+                            <span>RESET</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Interactive Football Canvas Arena -->
+                <div id="fbArenaContainer" class="relative w-full h-[270px] sm:h-[320px] rounded-2xl overflow-hidden border border-white/15 bg-[#060912] shadow-inner">
+                    <canvas id="footballCanvas" class="w-full h-full block"></canvas>
+
+                    <!-- Subtle Bottom Helper Hint -->
+                    <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 pointer-events-none px-3 py-1 rounded-full bg-black/65 border border-white/10 backdrop-blur-md text-[11px] font-mono text-slate-200 whitespace-nowrap flex items-center gap-2">
+                        <span>⚽ 拖曳劃出弧線射門 (Drag &amp; Curve)</span>
+                        <span class="text-amber-300 hidden sm:inline">· 擊中金色標靶 +3 分</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- Clean Monospace / Sans Footer -->
         <footer class="text-center font-mono text-xs text-slate-300/80 pt-1 pb-2 tracking-wide drop-shadow">
             © 2026 張國榮 Leslie Zhang · 開南大學資管系
@@ -543,7 +621,9 @@
     </div>
 
     <script>
-        // 1. Interactive 3D Card Tilt & Mouse-Tracking Spotlight Reflection
+        // ==========================================
+        // 1. 3D Card Tilt & Cursor Spotlight Glow
+        // ==========================================
         const supportsHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
         document.querySelectorAll('.bento-card').forEach(card => {
@@ -552,16 +632,15 @@
                 const x = e.clientX - rect.left;
                 const y = e.clientY - rect.top;
 
-                // Update CSS variables for radial spotlight
                 card.style.setProperty('--mouse-x', `${x}px`);
                 card.style.setProperty('--mouse-y', `${y}px`);
 
-                // Subtle 3D tilt on desktop pointer devices
-                if (supportsHover) {
+                // Avoid tilting the mini-game card while dragging a shot
+                if (supportsHover && !(card.contains(fbCanvas) && fbAim.dragging)) {
                     const centerX = rect.width / 2;
                     const centerY = rect.height / 2;
-                    const rotateX = ((y - centerY) / centerY) * -2.2;
-                    const rotateY = ((x - centerX) / centerX) * 2.2;
+                    const rotateX = ((y - centerY) / centerY) * -1.8;
+                    const rotateY = ((x - centerX) / centerX) * 1.8;
                     card.style.transform = `rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-2px)`;
                 }
             });
@@ -571,7 +650,9 @@
             });
         });
 
-        // 2. iFrame-Safe Clipboard Copy with Floating Toast Feedback
+        // ==========================================
+        // 2. iFrame-Safe Clipboard Copy + Toast
+        // ==========================================
         let toastTimer;
         function copyToClipboard(value) {
             try {
@@ -605,7 +686,9 @@
             }, 2400);
         }
 
-        // 3. Local File Background Preview Helper (when testing outside local directory)
+        // ==========================================
+        // 3. Local File Background Preview Helper
+        // ==========================================
         function previewLocalBackground(event) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
@@ -620,6 +703,841 @@
             };
             reader.readAsDataURL(file);
         }
+
+        // ==========================================
+        // 4. Penalty Shootout & Free-Kick Mini-Game
+        // ==========================================
+        const fbCanvas = document.getElementById('footballCanvas');
+        const fbCtx = fbCanvas.getContext('2d');
+        const fbContainer = document.getElementById('fbArenaContainer');
+
+        // Synthesized Web Audio Effects (no external audio URLs)
+        const fbAudio = {
+            ctx: null,
+            muted: false,
+            ensure() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) this.ctx = new AudioContext();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+            playKick() {
+                if (this.muted) return;
+                this.ensure();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(160, now);
+                osc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+                gain.gain.setValueAtTime(0.4, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.18);
+            },
+            playGoal(isBonus) {
+                if (this.muted) return;
+                this.ensure();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const notes = isBonus ? [440, 554.37, 659.25, 880] : [392, 493.88, 587.33];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.05);
+                    gain.gain.setValueAtTime(0.14, now + idx * 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.42);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.05);
+                    osc.stop(now + idx * 0.05 + 0.45);
+                });
+            },
+            playSaveOrPost(isPost) {
+                if (this.muted) return;
+                this.ensure();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = isPost ? 'sine' : 'square';
+                osc.frequency.setValueAtTime(isPost ? 720 : 135, now);
+                osc.frequency.exponentialRampToValueAtTime(isPost ? 260 : 50, now + 0.25);
+                gain.gain.setValueAtTime(0.24, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.28);
+            }
+        };
+
+        const fbState = {
+            score: 0,
+            streak: 0,
+            best: parseInt(localStorage.getItem('leslie_football_best') || '0', 10),
+            shots: 0,
+            lastTime: 0,
+            shakeTime: 0,
+            netRipple: { active: false, x: 0, time: 0 }
+        };
+
+        const fbGeo = {
+            w: 600,
+            h: 300,
+            horizonY: 105,
+            goalLeft: 170,
+            goalRight: 430,
+            goalTop: 42,
+            goalBottom: 112,
+            goalWidth: 260,
+            goalHeight: 70,
+            ballStartX: 300,
+            ballStartY: 235
+        };
+
+        const fbBall = {
+            x: 300,
+            y: 235,
+            vx: 0,
+            vy: 0,
+            curve: 0,
+            spin: 0,
+            radius: 14,
+            state: 'ready', // 'ready' | 'flying' | 'resolving'
+            trail: [],
+            resetTimer: 0
+        };
+
+        const fbAim = {
+            dragging: false,
+            points: [],
+            targetX: 300,
+            targetY: 75,
+            curve: 0,
+            power: 0
+        };
+
+        const fbKeeper = {
+            x: 300,
+            y: 110,
+            diveDir: 0,
+            diveProgress: 0,
+            targetX: 300,
+            targetY: 85,
+            phase: 0
+        };
+
+        const fbWall = {
+            active: false,
+            x: 300,
+            y: 175,
+            count: 2,
+            width: 44,
+            height: 36,
+            jump: 0
+        };
+
+        const fbTarget = {
+            x: 240,
+            y: 72,
+            radius: 16,
+            phase: 0
+        };
+
+        let fbPopups = [];
+        let fbParticles = [];
+
+        function resizeFootballCanvas() {
+            const rect = fbContainer.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            fbCanvas.width = Math.floor(rect.width * dpr);
+            fbCanvas.height = Math.floor(rect.height * dpr);
+            fbCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            fbGeo.w = rect.width;
+            fbGeo.h = rect.height;
+            fbGeo.horizonY = Math.round(fbGeo.h * 0.36);
+            fbGeo.goalWidth = Math.min(fbGeo.w * 0.56, 310);
+            fbGeo.goalHeight = Math.round(fbGeo.goalWidth * 0.31);
+            fbGeo.goalLeft = Math.round((fbGeo.w - fbGeo.goalWidth) / 2);
+            fbGeo.goalRight = fbGeo.goalLeft + fbGeo.goalWidth;
+            fbGeo.goalBottom = fbGeo.horizonY + 8;
+            fbGeo.goalTop = fbGeo.goalBottom - fbGeo.goalHeight;
+
+            if (fbBall.state === 'ready') {
+                setupNextKick(false);
+            }
+        }
+
+        function setupNextKick(allowFreeKick = true) {
+            fbBall.state = 'ready';
+            fbBall.vx = 0;
+            fbBall.vy = 0;
+            fbBall.curve = 0;
+            fbBall.trail = [];
+            fbBall.radius = Math.max(12, Math.min(16, fbGeo.w * 0.024));
+
+            // Activate Free-Kick Wall when streak >= 2 on alternating shots
+            const useFreeKick = allowFreeKick && fbState.streak >= 2 && (fbState.shots % 2 === 1);
+            if (useFreeKick) {
+                const side = Math.random() < 0.5 ? -1 : 1;
+                fbGeo.ballStartX = fbGeo.w * 0.5 + side * Math.min(fbGeo.w * 0.16, 85);
+                fbGeo.ballStartY = fbGeo.h * 0.81;
+
+                fbWall.active = true;
+                fbWall.count = fbState.streak >= 5 ? 3 : 2;
+                fbWall.width = fbWall.count * 20;
+                fbWall.height = Math.round(fbGeo.goalHeight * 0.52);
+                fbWall.x = fbGeo.ballStartX + (fbGeo.w * 0.5 - fbGeo.ballStartX) * 0.48;
+                fbWall.y = fbGeo.goalBottom + (fbGeo.ballStartY - fbGeo.goalBottom) * 0.42;
+                fbWall.jump = 0;
+            } else {
+                fbGeo.ballStartX = fbGeo.w * 0.5;
+                fbGeo.ballStartY = fbGeo.h * 0.78;
+                fbWall.active = false;
+            }
+
+            fbBall.x = fbGeo.ballStartX;
+            fbBall.y = fbGeo.ballStartY;
+
+            fbKeeper.x = fbGeo.w * 0.5;
+            fbKeeper.y = fbGeo.goalBottom - 2;
+            fbKeeper.diveDir = 0;
+            fbKeeper.diveProgress = 0;
+        }
+
+        function getFbPointerPos(e) {
+            const rect = fbCanvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        fbCanvas.addEventListener('mousedown', (e) => {
+            if (fbBall.state !== 'ready') return;
+            fbAudio.ensure();
+            const pos = getFbPointerPos(e);
+            fbAim.dragging = true;
+            fbAim.points = [{ x: fbBall.x, y: fbBall.y }, pos];
+            computeFbAim();
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!fbAim.dragging || fbBall.state !== 'ready') return;
+            const pos = getFbPointerPos(e);
+            const last = fbAim.points[fbAim.points.length - 1];
+            if (Math.hypot(pos.x - last.x, pos.y - last.y) > 4) {
+                fbAim.points.push(pos);
+                if (fbAim.points.length > 30) fbAim.points.shift();
+                computeFbAim();
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (!fbAim.dragging) return;
+            fbAim.dragging = false;
+            if (fbAim.power > 0.14) {
+                kickFootball();
+            }
+            fbAim.points = [];
+        });
+
+        fbCanvas.addEventListener('touchstart', (e) => {
+            if (fbBall.state !== 'ready') return;
+            e.preventDefault();
+            fbAudio.ensure();
+            const pos = getFbPointerPos(e);
+            fbAim.dragging = true;
+            fbAim.points = [{ x: fbBall.x, y: fbBall.y }, pos];
+            computeFbAim();
+        }, { passive: false });
+
+        window.addEventListener('touchmove', (e) => {
+            if (!fbAim.dragging) return;
+            e.preventDefault();
+            const pos = getFbPointerPos(e);
+            const last = fbAim.points[fbAim.points.length - 1];
+            if (Math.hypot(pos.x - last.x, pos.y - last.y) > 4) {
+                fbAim.points.push(pos);
+                if (fbAim.points.length > 30) fbAim.points.shift();
+                computeFbAim();
+            }
+        }, { passive: false });
+
+        window.addEventListener('touchend', () => {
+            if (!fbAim.dragging) return;
+            fbAim.dragging = false;
+            if (fbAim.power > 0.14) {
+                kickFootball();
+            }
+            fbAim.points = [];
+        });
+
+        function computeFbAim() {
+            const start = fbAim.points[0];
+            const end = fbAim.points[fbAim.points.length - 1];
+            const dx = end.x - start.x;
+            const dy = end.y - start.y;
+
+            const upward = Math.max(0, -dy);
+            const power = Math.min(1, upward / (fbGeo.h * 0.36));
+            fbAim.power = power;
+
+            // Arc deviation for Magnus curve/swerve
+            let maxDev = 0;
+            const len = Math.hypot(dx, dy) || 1;
+            for (let i = 1; i < fbAim.points.length - 1; i++) {
+                const p = fbAim.points[i];
+                const cross = ((p.x - start.x) * dy - (p.y - start.y) * dx) / len;
+                if (Math.abs(cross) > Math.abs(maxDev)) maxDev = cross;
+            }
+
+            const curveFactor = Math.max(-1, Math.min(1, maxDev / 52));
+            fbAim.curve = curveFactor * 360;
+
+            const slopeX = upward > 8 ? (dx / upward) : 0;
+            const distToGoal = fbBall.y - (fbGeo.goalBottom - 8);
+            fbAim.targetX = fbBall.x + slopeX * distToGoal + fbAim.curve * 0.28;
+            const heightRatio = Math.min(1.16, Math.max(0.06, power * 1.06));
+            fbAim.targetY = fbGeo.goalBottom - heightRatio * fbGeo.goalHeight;
+        }
+
+        function kickFootball() {
+            const flightT = Math.max(0.48, 0.72 - fbAim.power * 0.2);
+            fbBall.vx = (fbAim.targetX - fbBall.x - 0.5 * fbAim.curve * flightT * flightT) / flightT;
+            fbBall.vy = (fbAim.targetY - fbBall.y) / flightT;
+            fbBall.curve = fbAim.curve;
+            fbBall.state = 'flying';
+            fbBall.trail = [];
+            fbState.shots++;
+
+            fbAudio.playKick();
+
+            if (fbWall.active) fbWall.jump = 14;
+
+            // Keeper Dive AI
+            const curveDeception = Math.abs(fbBall.curve) * 0.16;
+            const readChance = Math.min(0.84, 0.5 + fbState.streak * 0.04);
+            const offset = (Math.random() < readChance)
+                ? (Math.random() - 0.5) * (32 + curveDeception)
+                : (fbAim.targetX > fbGeo.w * 0.5 ? -75 : 75);
+
+            fbKeeper.targetX = Math.max(fbGeo.goalLeft + 20, Math.min(fbGeo.goalRight - 20, fbAim.targetX + offset));
+            fbKeeper.targetY = Math.max(fbGeo.goalTop + 16, Math.min(fbGeo.goalBottom - 6, fbAim.targetY));
+            fbKeeper.diveDir = fbKeeper.targetX < fbKeeper.x - 10 ? -1 : (fbKeeper.targetX > fbKeeper.x + 10 ? 1 : 0);
+        }
+
+        function spawnFbPopup(text, x, y, color = '#34d399', size = 16) {
+            fbPopups.push({ text, x, y, vy: -44, alpha: 1, color, size });
+        }
+
+        function spawnFbBurst(x, y, color, count = 18) {
+            for (let i = 0; i < count; i++) {
+                const a = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+                const spd = 50 + Math.random() * 140;
+                fbParticles.push({
+                    x, y,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    life: 0.5 + Math.random() * 0.3,
+                    maxLife: 0.8,
+                    color,
+                    size: 2 + Math.random() * 2.5
+                });
+            }
+        }
+
+        function updateFootball(dt) {
+            if (fbState.shakeTime > 0) fbState.shakeTime = Math.max(0, fbState.shakeTime - dt);
+            if (fbState.netRipple.active) {
+                fbState.netRipple.time += dt;
+                if (fbState.netRipple.time > 0.65) fbState.netRipple.active = false;
+            }
+
+            // Moving Bonus Target Ring
+            fbTarget.phase += dt * (1.7 + Math.min(1.4, fbState.streak * 0.14));
+            const spanX = (fbGeo.goalWidth * 0.5) - fbTarget.radius - 14;
+            const spanY = (fbGeo.goalHeight * 0.5) - fbTarget.radius - 10;
+            fbTarget.x = (fbGeo.w * 0.5) + Math.sin(fbTarget.phase) * spanX;
+            fbTarget.y = (fbGeo.goalTop + fbGeo.goalHeight * 0.5) + Math.cos(fbTarget.phase * 1.4) * spanY;
+
+            if (fbWall.jump > 0) fbWall.jump = Math.max(0, fbWall.jump - dt * 34);
+
+            // Keeper Update
+            if (fbBall.state === 'ready') {
+                fbKeeper.phase += dt * (2.2 + Math.min(1.8, fbState.streak * 0.18));
+                fbKeeper.x = (fbGeo.w * 0.5) + Math.sin(fbKeeper.phase) * (fbGeo.goalWidth * 0.22);
+                fbKeeper.y = fbGeo.goalBottom - 2;
+                fbKeeper.diveProgress = Math.max(0, fbKeeper.diveProgress - dt * 4);
+            } else if (fbBall.state === 'flying') {
+                fbKeeper.x += (fbKeeper.targetX - fbKeeper.x) * Math.min(1, dt * 6.2);
+                fbKeeper.y += (fbKeeper.targetY - fbKeeper.y) * Math.min(1, dt * 4.8);
+                fbKeeper.diveProgress = Math.min(1, fbKeeper.diveProgress + dt * 4.5);
+            }
+
+            // Ball Flight
+            if (fbBall.state === 'flying') {
+                fbBall.vx += fbBall.curve * dt;
+                fbBall.x += fbBall.vx * dt;
+                fbBall.y += fbBall.vy * dt;
+                fbBall.spin += (fbBall.vx * 0.04 + fbBall.curve * 0.02) * dt;
+
+                const prog = Math.max(0, Math.min(1, (fbGeo.ballStartY - fbBall.y) / (fbGeo.ballStartY - fbGeo.goalBottom)));
+                fbBall.radius = (1 - prog * 0.42) * Math.max(12, Math.min(16, fbGeo.w * 0.024));
+
+                fbBall.trail.push({ x: fbBall.x, y: fbBall.y, r: fbBall.radius });
+                if (fbBall.trail.length > 12) fbBall.trail.shift();
+
+                // Free-Kick Wall Check
+                if (fbWall.active && Math.abs(fbBall.y - fbWall.y) < 10 && prog < 0.65) {
+                    const wallTop = fbWall.y - fbWall.height - fbWall.jump;
+                    if (Math.abs(fbBall.x - fbWall.x) < fbWall.width * 0.52 && fbBall.y > wallTop) {
+                        fbAudio.playSaveOrPost(false);
+                        spawnFbBurst(fbBall.x, fbBall.y, '#EF4444', 16);
+                        spawnFbPopup('WALL BLOCK!', fbBall.x, fbBall.y - 14, '#f87171', 15);
+                        fbBall.vx = -fbBall.vx * 0.4;
+                        fbBall.vy = Math.abs(fbBall.vy) * 0.35;
+                        resolveFbMiss();
+                        return;
+                    }
+                }
+
+                // Goal Plane Evaluation
+                if (fbBall.y <= fbGeo.goalBottom - 3) {
+                    evaluateFbShot();
+                }
+            } else if (fbBall.state === 'resolving') {
+                fbBall.x += fbBall.vx * dt;
+                fbBall.y += fbBall.vy * dt;
+                fbBall.vx *= 0.93;
+                fbBall.vy *= 0.93;
+                fbBall.resetTimer -= dt;
+                if (fbBall.resetTimer <= 0) {
+                    setupNextKick(true);
+                }
+            }
+
+            fbPopups.forEach(p => { p.y += p.vy * dt; p.alpha -= dt * 1.15; });
+            fbPopups = fbPopups.filter(p => p.alpha > 0);
+
+            fbParticles.forEach(pt => {
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.vy += 180 * dt;
+                pt.life -= dt;
+            });
+            fbParticles = fbParticles.filter(pt => pt.life > 0);
+        }
+
+        function evaluateFbShot() {
+            const postTol = 6;
+            const hitLeft = Math.abs(fbBall.x - fbGeo.goalLeft) <= postTol + fbBall.radius * 0.45 && fbBall.y >= fbGeo.goalTop - 5;
+            const hitRight = Math.abs(fbBall.x - fbGeo.goalRight) <= postTol + fbBall.radius * 0.45 && fbBall.y >= fbGeo.goalTop - 5;
+            const hitBar = Math.abs(fbBall.y - fbGeo.goalTop) <= postTol + fbBall.radius * 0.45 && fbBall.x >= fbGeo.goalLeft - 5 && fbBall.x <= fbGeo.goalRight + 5;
+
+            if (hitLeft || hitRight || hitBar) {
+                fbAudio.playSaveOrPost(true);
+                fbState.shakeTime = 0.22;
+                spawnFbBurst(fbBall.x, fbBall.y, '#FACC15', 18);
+                spawnFbPopup('POST!', fbBall.x, fbBall.y - 16, '#FACC15', 16);
+                fbBall.vx = (fbBall.x - fbGeo.w * 0.5) * 1.3;
+                fbBall.vy = 140;
+                resolveFbMiss();
+                return;
+            }
+
+            const insideX = fbBall.x > fbGeo.goalLeft + 2 && fbBall.x < fbGeo.goalRight - 2;
+            const insideY = fbBall.y > fbGeo.goalTop + 2 && fbBall.y <= fbGeo.goalBottom + 5;
+
+            if (!insideX || !insideY) {
+                fbAudio.playSaveOrPost(false);
+                spawnFbPopup(fbBall.y <= fbGeo.goalTop ? 'OVER BAR!' : 'WIDE!', fbBall.x, Math.max(36, fbBall.y - 14), '#f87171', 15);
+                resolveFbMiss();
+                return;
+            }
+
+            // Keeper Save Check
+            const reachW = fbKeeper.diveProgress > 0.35 ? 34 : 18;
+            const reachH = fbKeeper.diveProgress > 0.35 ? 16 : 26;
+            if (Math.abs(fbBall.x - fbKeeper.x) < reachW + fbBall.radius * 0.6 &&
+                Math.abs(fbBall.y - (fbKeeper.y - 12)) < reachH + fbBall.radius * 0.6) {
+                fbAudio.playSaveOrPost(false);
+                fbState.shakeTime = 0.18;
+                spawnFbBurst(fbBall.x, fbBall.y, '#38bdf8', 16);
+                spawnFbPopup('SAVED!', fbBall.x, fbBall.y - 18, '#38bdf8', 16);
+                fbBall.vx = (fbBall.x < fbKeeper.x ? -1 : 1) * 135;
+                fbBall.vy = 120;
+                resolveFbMiss();
+                return;
+            }
+
+            // GOAL!
+            fbBall.state = 'resolving';
+            fbBall.resetTimer = 0.88;
+            fbBall.vx *= 0.16;
+            fbBall.vy *= 0.14;
+
+            let pts = 1;
+            let label = '+1 GOAL!';
+            let color = '#22C55E';
+
+            const hitTarget = Math.hypot(fbBall.x - fbTarget.x, fbBall.y - fbTarget.y) <= fbTarget.radius + fbBall.radius + 4;
+            const hitTopBins = Math.hypot(fbBall.x - fbGeo.goalLeft, fbBall.y - fbGeo.goalTop) < 36 ||
+                               Math.hypot(fbBall.x - fbGeo.goalRight, fbBall.y - fbGeo.goalTop) < 36;
+
+            if (hitTarget || hitTopBins) {
+                pts = 3;
+                label = hitTarget ? '+3 BULLSEYE!' : '+3 TOP BINS!';
+                color = '#FACC15';
+                spawnFbBurst(fbBall.x, fbBall.y, '#FACC15', 24);
+            } else {
+                spawnFbBurst(fbBall.x, fbBall.y, '#22C55E', 18);
+            }
+
+            fbState.score += pts;
+            fbState.streak++;
+            if (fbState.score > fbState.best) {
+                fbState.best = fbState.score;
+                localStorage.setItem('leslie_football_best', String(fbState.best));
+            }
+
+            fbState.netRipple = { active: true, x: fbBall.x, time: 0 };
+            fbState.shakeTime = 0.2;
+            fbAudio.playGoal(pts > 1);
+            spawnFbPopup(label, fbBall.x, fbBall.y - 18, color, 18);
+            updateFbHud();
+        }
+
+        function resolveFbMiss() {
+            fbBall.state = 'resolving';
+            fbBall.resetTimer = 0.88;
+            fbState.streak = 0;
+            updateFbHud();
+        }
+
+        function updateFbHud() {
+            document.getElementById('fbScore').textContent = fbState.score;
+            document.getElementById('fbStreak').textContent = `${fbState.streak}x`;
+            document.getElementById('fbBest').textContent = fbState.best;
+        }
+
+        function resetFootballGame() {
+            fbState.score = 0;
+            fbState.streak = 0;
+            fbState.shots = 0;
+            fbPopups = [];
+            fbParticles = [];
+            setupNextKick(false);
+            updateFbHud();
+            triggerToast('點球計分已重置 ⚽');
+        }
+
+        function toggleFootballSound() {
+            fbAudio.muted = !fbAudio.muted;
+            document.getElementById('fbSoundIcon').className = fbAudio.muted
+                ? 'fa-solid fa-volume-xmark text-slate-400'
+                : 'fa-solid fa-volume-high text-amber-400';
+            document.getElementById('fbSoundLabel').textContent = fbAudio.muted ? 'MUTE' : 'SFX';
+        }
+
+        function renderFootball() {
+            fbCtx.save();
+            if (fbState.shakeTime > 0) {
+                fbCtx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+            }
+
+            // 1. Dark Stadium Night Backdrop
+            const skyGrad = fbCtx.createLinearGradient(0, 0, 0, fbGeo.horizonY);
+            skyGrad.addColorStop(0, '#05060b');
+            skyGrad.addColorStop(1, '#0f172a');
+            fbCtx.fillStyle = skyGrad;
+            fbCtx.fillRect(0, 0, fbGeo.w, fbGeo.horizonY);
+
+            // Twin Stadium Floodlights (+ - = ÷ × warm/cyan glow)
+            const drawGlow = (lx, color) => {
+                const g = fbCtx.createRadialGradient(lx, 18, 2, lx, 18, fbGeo.w * 0.42);
+                g.addColorStop(0, color);
+                g.addColorStop(1, 'rgba(5, 6, 11, 0)');
+                fbCtx.fillStyle = g;
+                fbCtx.fillRect(0, 0, fbGeo.w, fbGeo.horizonY + 20);
+            };
+            drawGlow(fbGeo.w * 0.18, 'rgba(249, 115, 22, 0.16)');
+            drawGlow(fbGeo.w * 0.82, 'rgba(14, 165, 233, 0.16)');
+
+            // LED Perimeter Ribbon (+ - = ÷ × gradient)
+            const ledGrad = fbCtx.createLinearGradient(0, 0, fbGeo.w, 0);
+            ledGrad.addColorStop(0, '#F97316');
+            ledGrad.addColorStop(0.25, '#FACC15');
+            ledGrad.addColorStop(0.5, '#EF4444');
+            ledGrad.addColorStop(0.75, '#0EA5E9');
+            ledGrad.addColorStop(1, '#22C55E');
+            fbCtx.fillStyle = ledGrad;
+            fbCtx.fillRect(0, fbGeo.horizonY - 3, fbGeo.w, 3);
+
+            // 2. Emerald Night Turf
+            const pitchH = fbGeo.h - fbGeo.horizonY;
+            const turfGrad = fbCtx.createLinearGradient(0, fbGeo.horizonY, 0, fbGeo.h);
+            turfGrad.addColorStop(0, '#0b3b24');
+            turfGrad.addColorStop(0.5, '#115333');
+            turfGrad.addColorStop(1, '#09341f');
+            fbCtx.fillStyle = turfGrad;
+            fbCtx.fillRect(0, fbGeo.horizonY, fbGeo.w, pitchH);
+
+            // Mowed Grass Stripes
+            for (let i = 0; i < 6; i += 2) {
+                const y1 = fbGeo.horizonY + (i / 6) * pitchH;
+                const y2 = fbGeo.horizonY + ((i + 1) / 6) * pitchH;
+                fbCtx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+                fbCtx.fillRect(0, y1, fbGeo.w, y2 - y1);
+            }
+
+            // Pitch Penalty Box Lines
+            fbCtx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+            fbCtx.lineWidth = 2;
+            fbCtx.beginPath();
+            fbCtx.moveTo(0, fbGeo.goalBottom);
+            fbCtx.lineTo(fbGeo.w, fbGeo.goalBottom);
+            fbCtx.stroke();
+
+            const boxTopW = fbGeo.goalWidth * 0.85;
+            const boxBotW = Math.min(fbGeo.w * 0.46, fbGeo.goalWidth * 1.35);
+            const boxBotY = fbGeo.goalBottom + pitchH * 0.48;
+            fbCtx.beginPath();
+            fbCtx.moveTo(fbGeo.w * 0.5 - boxTopW, fbGeo.goalBottom);
+            fbCtx.lineTo(fbGeo.w * 0.5 - boxBotW, boxBotY);
+            fbCtx.lineTo(fbGeo.w * 0.5 + boxBotW, boxBotY);
+            fbCtx.lineTo(fbGeo.w * 0.5 + boxTopW, fbGeo.goalBottom);
+            fbCtx.stroke();
+
+            // 3. Goal Frame & Net
+            const depth = 18;
+            const bLeft = fbGeo.goalLeft + depth;
+            const bRight = fbGeo.goalRight - depth;
+            const bTop = fbGeo.goalTop + 11;
+            const bBot = fbGeo.goalBottom - 7;
+
+            fbCtx.fillStyle = 'rgba(2, 6, 23, 0.45)';
+            fbCtx.beginPath();
+            fbCtx.moveTo(fbGeo.goalLeft, fbGeo.goalTop);
+            fbCtx.lineTo(bLeft, bTop);
+            fbCtx.lineTo(bRight, bTop);
+            fbCtx.lineTo(fbGeo.goalRight, fbGeo.goalTop);
+            fbCtx.lineTo(fbGeo.goalRight, fbGeo.goalBottom);
+            fbCtx.lineTo(bRight, bBot);
+            fbCtx.lineTo(bLeft, bBot);
+            fbCtx.lineTo(fbGeo.goalLeft, fbGeo.goalBottom);
+            fbCtx.closePath();
+            fbCtx.fill();
+
+            // Net Mesh
+            fbCtx.strokeStyle = 'rgba(226, 232, 240, 0.24)';
+            fbCtx.lineWidth = 1;
+            const ripple = fbState.netRipple.active
+                ? Math.sin(fbState.netRipple.time * 24) * Math.exp(-fbState.netRipple.time * 4) * 8
+                : 0;
+
+            for (let c = 0; c <= 14; c++) {
+                const t = c / 14;
+                const fx = fbGeo.goalLeft + t * fbGeo.goalWidth;
+                const bx = bLeft + t * (bRight - bLeft);
+                const distF = fbState.netRipple.active ? Math.max(0, 1 - Math.abs(bx - fbState.netRipple.x) / 70) : 0;
+                const rx = bx + ripple * distF * 0.5;
+                fbCtx.beginPath();
+                fbCtx.moveTo(fx, fbGeo.goalTop);
+                fbCtx.lineTo(rx, bTop);
+                fbCtx.lineTo(rx, bBot);
+                fbCtx.lineTo(fx, fbGeo.goalBottom);
+                fbCtx.stroke();
+            }
+
+            for (let r = 0; r <= 5; r++) {
+                const t = r / 5;
+                const fy = fbGeo.goalTop + t * fbGeo.goalHeight;
+                const by = bTop + t * (bBot - bTop);
+                fbCtx.beginPath();
+                fbCtx.moveTo(fbGeo.goalLeft, fy);
+                fbCtx.lineTo(bLeft, by);
+                fbCtx.lineTo(bRight, by);
+                fbCtx.lineTo(fbGeo.goalRight, fy);
+                fbCtx.stroke();
+            }
+
+            // Posts & Crossbar
+            fbCtx.strokeStyle = '#f8fafc';
+            fbCtx.lineWidth = 5;
+            fbCtx.lineCap = 'round';
+            fbCtx.beginPath();
+            fbCtx.moveTo(fbGeo.goalLeft, fbGeo.goalBottom);
+            fbCtx.lineTo(fbGeo.goalLeft, fbGeo.goalTop);
+            fbCtx.lineTo(fbGeo.goalRight, fbGeo.goalTop);
+            fbCtx.lineTo(fbGeo.goalRight, fbGeo.goalBottom);
+            fbCtx.stroke();
+
+            // 4. Moving Bonus Target Ring (+3 pts)
+            fbCtx.save();
+            fbCtx.translate(fbTarget.x, fbTarget.y);
+            fbCtx.strokeStyle = '#FACC15';
+            fbCtx.lineWidth = 2.5;
+            fbCtx.beginPath();
+            fbCtx.arc(0, 0, fbTarget.radius, 0, Math.PI * 2);
+            fbCtx.stroke();
+            fbCtx.fillStyle = '#EF4444';
+            fbCtx.beginPath();
+            fbCtx.arc(0, 0, 4, 0, Math.PI * 2);
+            fbCtx.fill();
+            fbCtx.restore();
+
+            // 5. Goalkeeper
+            fbCtx.save();
+            fbCtx.translate(fbKeeper.x, fbKeeper.y - 12);
+            fbCtx.rotate(fbKeeper.diveDir * fbKeeper.diveProgress * 1.15);
+
+            fbCtx.fillStyle = '#F97316';
+            fbCtx.beginPath();
+            fbCtx.roundRect(-9, -9, 18, 17, 4);
+            fbCtx.fill();
+
+            const armSpread = 13 + fbKeeper.diveProgress * 11;
+            const armY = -6 - fbKeeper.diveProgress * 6;
+            fbCtx.strokeStyle = '#FACC15';
+            fbCtx.lineWidth = 3.5;
+            fbCtx.beginPath();
+            fbCtx.moveTo(-8, -5);
+            fbCtx.lineTo(-armSpread, armY);
+            fbCtx.moveTo(8, -5);
+            fbCtx.lineTo(armSpread, armY);
+            fbCtx.stroke();
+
+            fbCtx.fillStyle = '#22C55E';
+            fbCtx.beginPath();
+            fbCtx.arc(-armSpread, armY, 4.2, 0, Math.PI * 2);
+            fbCtx.arc(armSpread, armY, 4.2, 0, Math.PI * 2);
+            fbCtx.fill();
+
+            fbCtx.fillStyle = '#fed7aa';
+            fbCtx.beginPath();
+            fbCtx.arc(0, -14, 5.5, 0, Math.PI * 2);
+            fbCtx.fill();
+            fbCtx.restore();
+
+            // 6. Free-Kick Defensive Wall (on streaks)
+            if (fbWall.active) {
+                const startX = fbWall.x - fbWall.width * 0.5;
+                const pw = fbWall.width / fbWall.count;
+                const baseY = fbWall.y - fbWall.jump;
+                for (let i = 0; i < fbWall.count; i++) {
+                    const px = startX + i * pw + pw * 0.5;
+                    fbCtx.fillStyle = '#EF4444';
+                    fbCtx.beginPath();
+                    fbCtx.roundRect(px - 7, baseY - fbWall.height + 10, 14, 18, 3);
+                    fbCtx.fill();
+                    fbCtx.fillStyle = '#fed7aa';
+                    fbCtx.beginPath();
+                    fbCtx.arc(px, baseY - fbWall.height + 5, 5, 0, Math.PI * 2);
+                    fbCtx.fill();
+                }
+            }
+
+            // 7. Swipe Aim Trajectory Preview
+            if (fbAim.dragging && fbBall.state === 'ready' && fbAim.power > 0.1) {
+                const flightT = Math.max(0.48, 0.72 - fbAim.power * 0.2);
+                const vx = (fbAim.targetX - fbBall.x - 0.5 * fbAim.curve * flightT * flightT) / flightT;
+                const vy = (fbAim.targetY - fbBall.y) / flightT;
+                for (let i = 1; i <= 12; i++) {
+                    const t = (i / 12) * flightT;
+                    const px = fbBall.x + vx * t + 0.5 * fbAim.curve * t * t;
+                    const py = fbBall.y + vy * t;
+                    fbCtx.fillStyle = `rgba(56, 189, 248, ${(1 - i / 14).toFixed(2)})`;
+                    fbCtx.beginPath();
+                    fbCtx.arc(px, py, Math.max(2, 4.5 * (1 - i / 16)), 0, Math.PI * 2);
+                    fbCtx.fill();
+                }
+            }
+
+            // 8. Football & Trail
+            fbBall.trail.forEach((pt, idx) => {
+                const r = (idx + 1) / fbBall.trail.length;
+                fbCtx.fillStyle = `rgba(255, 255, 255, ${(r * 0.24).toFixed(2)})`;
+                fbCtx.beginPath();
+                fbCtx.arc(pt.x, pt.y, pt.r * r * 0.85, 0, Math.PI * 2);
+                fbCtx.fill();
+            });
+
+            fbCtx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+            fbCtx.beginPath();
+            fbCtx.ellipse(fbBall.x, fbBall.y + fbBall.radius * 0.85, fbBall.radius * 0.85, fbBall.radius * 0.35, 0, 0, Math.PI * 2);
+            fbCtx.fill();
+
+            fbCtx.save();
+            fbCtx.translate(fbBall.x, fbBall.y);
+            fbCtx.rotate(fbBall.spin);
+            fbCtx.fillStyle = '#ffffff';
+            fbCtx.beginPath();
+            fbCtx.arc(0, 0, fbBall.radius, 0, Math.PI * 2);
+            fbCtx.fill();
+
+            fbCtx.fillStyle = '#0f172a';
+            fbCtx.beginPath();
+            fbCtx.arc(0, 0, fbBall.radius * 0.35, 0, Math.PI * 2);
+            fbCtx.fill();
+            for (let i = 0; i < 5; i++) {
+                const a = (Math.PI * 2 * i) / 5;
+                fbCtx.beginPath();
+                fbCtx.arc(Math.cos(a) * fbBall.radius * 0.72, Math.sin(a) * fbBall.radius * 0.72, fbBall.radius * 0.22, 0, Math.PI * 2);
+                fbCtx.fill();
+            }
+            fbCtx.restore();
+
+            // 9. Particles & Floating Popups
+            fbParticles.forEach(pt => {
+                fbCtx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+                fbCtx.fillStyle = pt.color;
+                fbCtx.beginPath();
+                fbCtx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                fbCtx.fill();
+            });
+            fbCtx.globalAlpha = 1;
+
+            fbPopups.forEach(p => {
+                fbCtx.save();
+                fbCtx.globalAlpha = Math.max(0, p.alpha);
+                fbCtx.font = `800 ${p.size}px "JetBrains Mono", sans-serif`;
+                fbCtx.textAlign = 'center';
+                fbCtx.strokeStyle = 'rgba(5, 5, 8, 0.9)';
+                fbCtx.lineWidth = 3.5;
+                fbCtx.strokeText(p.text, p.x, p.y);
+                fbCtx.fillStyle = p.color;
+                fbCtx.fillText(p.text, p.x, p.y);
+                fbCtx.restore();
+            });
+
+            fbCtx.restore();
+        }
+
+        function fbGameLoop(timestamp) {
+            if (!fbState.lastTime) fbState.lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - fbState.lastTime) / 1000);
+            fbState.lastTime = timestamp;
+
+            updateFootball(dt);
+            renderFootball();
+            requestAnimationFrame(fbGameLoop);
+        }
+
+        window.addEventListener('resize', resizeFootballCanvas);
+        window.onload = function () {
+            resizeFootballCanvas();
+            updateFbHud();
+            requestAnimationFrame(fbGameLoop);
+        };
     </script>
 </body>
 </html>
